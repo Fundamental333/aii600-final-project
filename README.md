@@ -1,70 +1,63 @@
-# AII 600 final project
+# EEG Drift Monitor
 
-Fork this repository once per project. The fork tracks the code and the documents. The documents are the proposal, the presentation, and `decisions.md`, which is the history of what was done and why.
+Should an EEG operator buy 20 more seconds of recording before deciding whether to replace a person's stored reference? This project estimates the change in relative alpha power between two eyes-closed visits. A change from 40% to 50% alpha power is a rise of 10 percentage points. The model predicts what a separate minute at the return visit will show.
 
-Follow the [final project lab](https://vsokolov.org/labs/final-project-lab.html) from the question through the decision to the short presentation. The strawberry harvest on that page is the worked example. Your project is your own hypothesis, your own data, and a decision someone will make differently because of the model. `CHECKLIST.md` is the lab's "In your project" boxes. The ticks on the lab page are saved in that browser only. `CHECKLIST.md` is the list that counts.
+## Finding
+
+**With the proposed costs, skip the Bayesian probe and replace the reference at return.** In ten previously unseen participants, the adaptive model replaced all ten references after its first 20 seconds. It made the same ten decisions as immediate replacement and added 0.05 penalty points per visit. The proposal's claim of beating both blanket policies was unsupported.
+
+| Policy on the same ten people | Mean penalty points per visit | Average probe length |
+|---|---:|---:|
+| Always keep the old reference | 3.00 | 0 s |
+| Immediately replace it | 1.00 | 0 s |
+| Adaptive Bayesian monitor | 1.05 | 20 s |
+| Use the 40-second probe alone | 0.90 | 40 s |
+| Free, perfect knowledge of the later minute (theoretical bound) | 0.60 | 0 s |
+
+Lower cost is better. Replacing costs 1 point, each 20 seconds costs 0.05, and keeping a reference when the absolute shift exceeds 5 percentage points costs 5. The 40-second comparison is worth testing on a new cohort. It cost 1.10 on validation. The probe-only duration with the best validation score was 60 seconds, which cost 1.35 on test. Choosing a duration from these ten outcomes and quoting the same score as a prospective advantage would overstate the evidence.
+
+At the first 20-second decision, the model’s 95% prediction interval covered the separate checking minute in 9 of 10 cases. Its typical uncertainty was large relative to the five-point tolerance. Even after a full minute, a predicted shift of zero left about a 64% chance of exceeding the tolerance. The cost rule calls for replacement above 20%. That is why more recording could not change its decision at the stated costs.
+
+The [individual predictions and uncertainty](fig/01_heldout_predictions.png) and the [cost breakdown by decision rule](fig/02_heldout_decision_cost.png) show the ten held-out returns. The final notebook section regenerates both figures.
 
 ## Who
 
-Siddharth Das Sarkar — GitHub: Fundamental333 — Solo project.
+**Siddharth Das Sarkar (SDS)** · GitHub **Fundamental333** · Sole project member and presenter, AII 600, George Mason University.
 
-## Fork
+## Reproduce the analysis
 
-The repository is public, and so is the fork.
+Download and open [presentation.html](presentation.html) in a browser to play the five-slide course presentation offline. The [PowerPoint](SDS_EEG_Drift_Monitor.pptx) contains the same talk and presenter notes. The [illustrated walkthrough](fig/model-walkthrough.png) shows how the model turns a short EEG recording into a decision. Open `analysis.ipynb` to inspect the saved tables, plots and participant-level outcomes. The notebook fits the model on 22 people, chooses the uncertainty scaling on five others, then evaluates the frozen rule on ten. The original two pilot participants are excluded from all three sets.
 
-1. Fork https://github.com/VadimSokolov/aii600-final-project.
-2. On the fork, open Settings, then General, then Features. Turn Issues on. Leave Pull requests on. The starter has them off, so a request cannot land there. A fork has them on.
-3. Settings, then Collaborators. Add teammates and `VadimSokolov`. The role is Write.
-4. Install the [GitHub CLI](https://cli.github.com/) and [Quarto](https://quarto.org/docs/get-started/). Run `gh auth login`. Clone your fork. Python projects: before the first notebook run, replace `x.y.z` in `.python-version` with the version number of the kernel you run it with, for example `3.12.4`. In that clone, run `gh repo set-default OWNER/REPO` with your fork, so `gh` does not act on the starter. A branch that has not been merged to `main` and pushed is not submitted.
-5. The invitation expires after seven days. Send it when the fork exists. If it expires before 28 October, send it again.
+1. Use the Python version in `.python-version` and install the analysis packages with `python -m pip install -r requirements.txt`. To run locally in a notebook interface, install JupyterLab and ipykernel in the same environment.
+2. From a fresh GitHub clone, fetch the data with `gh release download data --repo Fundamental333/aii600-final-project --dir data`. For an extracted submission ZIP, copy the four files from `02-Data-release` into `data/` to rerun locally. The notebook verifies their hashes. The source and exact rebuild commands are in [the data notes](data/README.md).
+3. From the repository root, run `python -m jupyterlab analysis.ipynb`. Select the Python environment above and restart the kernel and run all cells. To rebuild the slides after editing their source, run `quarto render presentation.qmd --to revealjs`.
 
-Feedback comes back as an issue on the fork. I add the labels `proposal`, `preliminary`, and `final`. The issue is a comment on the work. It does not contain a score.
+### Google Colab
 
-## Changes
+After publishing the fork and data release, open the notebook in Colab. In a setup cell before the analysis, clone the repository and set the working directory so Python can import the project module. The notebook downloads missing release files. Colab provides its own Python runtime. The pinned local environment is the exact reference run. [Open the published notebook in Colab](https://colab.research.google.com/github/Fundamental333/aii600-final-project/blob/main/analysis.ipynb)
 
-`main` is the submitted project, and it stays runnable. A person working alone may commit to `main`. A group does not. Branch from `main`, make one change, and open a pull request. Set the base repository to your fork, not `VadimSokolov/aii600-final-project`. The starter does not accept pull requests. Another member reads the request and merges it. The request names the `decisions.md` entry it carries out, and that entry is part of the same merge. The commit message says why. Do not force-push `main`.
-
-Two people do not edit `analysis.ipynb` on two branches at once. A function you both change goes in a `.py` or `.R` file, and the notebook calls it. Before a checkpoint merge, run the notebook from the top and commit it with the outputs saved. Save the plots in `fig/`.
-
-`requirements.txt` lists the packages the notebook imports, with versions, for the interpreter in `.python-version`. Python projects: that file holds the version number of the kernel that runs the notebook, for example `3.12.4`. An R project deletes both files and commits `renv.lock` instead. That file records the R version. Do not commit data files, secrets, or fitted weights. A key stays in `.env`. When the terms allow you to republish the files, they go on the release tagged `data`, and that release exists by 18 November. When they do not, `data/README.md` gives the command that downloads the files from the source. A weight file the talk needs goes on a release. If a result depends on a random draw, the `decisions.md` entry records the seed.
-
-## Checkpoints
-
-The times are 7:00 pm Eastern. The submission is what has been pushed to `main` on GitHub before then. The time that counts is the push GitHub recorded, not the date on the commit.
-
-- Proposal, 28 October. `PROPOSAL.md`, at most one page, with the three headings already in that file. The first entry in `decisions.md` records that choice and the alternative you set aside.
-- Preliminary results, 18 November. `analysis.ipynb` has the raw-data plot, the summary table, the split, one baseline, one model, and both held-out scores in the units of the decision. `decisions.md` has an entry for the split, the model, and the loss.
-- Final presentation, 9 December. `presentation.html` is the presentation. `decisions.md` runs from the proposal to the action on the first content slide. The repository meets `CHECKLIST.md`. The talk is that night, 7:30 to 10:15 pm. Three minutes, the same length for one person and for a group.
-
-A late push still gets a comment, and the issue says it was late. The checkpoints have no separate points. If `main` is not on GitHub when you are scheduled to present, that slot waits until it is, and no later than 16 December.
-
-## The talk
-
-The talk is `presentation.html`, opened in a browser. It is a title slide plus four slides: the action, the reason, the risk of that action with a number, and what it is worth to be less wrong. Do not add slides. The risk is a probability or a cost the decision maker can use. The held-out score, in the units of the decision, stays in `analysis.ipynb` and has to agree with the reason slide. Edit `presentation.qmd`, then render it:
-
-```bash
-quarto render presentation.qmd
+```python
+!git clone --depth 1 https://github.com/Fundamental333/aii600-final-project.git /content/eeg-drift
+%cd /content/eeg-drift
 ```
 
-Render it once, in the commit you will present, and commit both files. The HTML is large, and two people cannot merge it. The code and the plots stay in the repository.
+## Try a new recording
 
-## Data
+`monitor.py` exposes the fitted three-action rule for a research demonstration. It refits on the designated training/validation participants and accepts prior visit percentages plus quality-checked current probe blocks. This illustrative command supplies prior visits of 58%, 62% and 60%, followed by a first 20-second block of 61%. The last prior visit is the reference.
 
-Leave the data files out of git. A file you are allowed to republish goes on the GitHub release tagged `data`. The release is public. A file the terms let you download but not republish stays off the release: `data/README.md` gives the command that fetches it from the source. The notebook reads a local copy from `data/` either way.
+```bash
+python monitor.py --references 58 62 60 --probe-blocks 61
+```
 
-## Tools
+The output gives the predicted change, its 95% interval, the probability of exceeding 5 percentage points in either direction, and the expected cost of each available action. For 40 or 60 seconds, supply the mean of each successive 20-second block separately. Use the same processing and quality criteria as the notebook. A low-quality block needs a repeat recording.
 
-Planned computing environment: Google Colab, using Python for EEG processing, model development, and evaluation. 
-Ai: ChatGPT with project planning and text drafting, GitHub Copilot for commit descriptions.
+## Scope and files
 
-## Files
+The target is a later minute of eyes-closed scalp EEG. Changes in arousal, electrodes or artifact can move the reading. The dataset contains no authentication attempts or clinical outcomes. A decision here concerns recording maintenance under stated penalty costs.
 
-- `PROPOSAL.md`. The proposal. Replace the prompts. Leave the headings.
-- `presentation.qmd` and `presentation.html`. The talk. A title slide and four slides. Replace the prompts. Leave the headings.
-- `decisions.md`. Append one entry per choice. Do not rewrite an old entry.
-- `CHECKLIST.md`. The lab, as checkboxes. Tick them in the final commit.
-- `analysis.ipynb`. The code, and the home of the diagram, the equations, the simulation check, the residuals and calibration, and the limits. A `.py` or `.R` file holds a function two people would otherwise edit in the notebook.
-- `requirements.txt` and `.python-version`. The packages, and the interpreter they were pinned for. An R project deletes both and commits `renv.lock`.
-- `.github/pull_request_template.md`. The form a pull request opens with.
-- `fig/`. Plots saved from the notebook, including `fig/layers.png`.
-- `data/README.md`. The source, the file names, and the commands that publish or download the data.
+- `analysis.ipynb` and `drift_model.py` contain the evaluation, equations, simulation, uncertainty checks and decision rule.
+- `build_features.py`, `data/README.md` and `data/SHA256SUMS` document the source and how to recreate the dataset.
+- `PROPOSAL.md` records the original hypothesis. `decisions.md` traces the choices through the final action. `CHECKLIST.md` maps the work to the course requirements.
+- `presentation.qmd` and `presentation.html` contain the five-slide talk; `fig/` contains figures from the notebook.
+
+**AI assistance.** ChatGPT (Codex) helped plan the project, inspect the data, implement and run the pilot and final analysis, verify results, and draft the slides and documentation. GitHub Copilot helped with earlier commit descriptions.
